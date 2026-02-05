@@ -1,33 +1,28 @@
 const userModel = require('../models/users.model')
+const bcrypt = require('bcrypt');
 
-exports.createUser = (req,res) => {
-    userModel.create(req.body)
-        .then((result) => {
-        res.status(201).send({id: result._id});
-        })
-        .catch((err)=>{
-        res.status(400).send(err);
-        } );
+exports.createUser = async (req,res) => {
+    let user ;
+    try {
+        let userData = structuredClone(req.body); //Pour éviter de modifier le body
+
+        let hash = await bcrypt.hash(userData.password, 10)
+        userData.password = hash;
+        user = await userModel.create(userData);
+        res.status(201).send({ id: user._id });
+        } catch (error) {
+        throw error
+        }
+      return user;
 }
 
-exports.getUserById = async (req, res) => {
-  try {
-    const user = await userModel.findById(req.params.id);
-    if (!user) return res.status(404).send({ message: 'Utilisateur non trouvé' });
-    res.status(200).send(user);
-  } catch (err) {
-    res.status(400).send(err);
-  }
+exports.getUserById = async (id) => {
+  return await userModel.findById(id); 
 };
 
-exports.getUserByEmail = async (req, res) => {
-  try {
-    const user = await userModel.findOne({ email: req.params.email });
-    if (!user) return res.status(404).send({ message: 'Utilisateur non trouvé' });
-    res.status(200).send(user);
-  } catch (err) {
-    res.status(400).send(err);
-  }
+
+exports.getUserByEmail = async (email) => {
+  return await userModel.findOne({ email: email });
 };
 
 exports.deleteUserById = async (req, res) => {
@@ -52,4 +47,9 @@ exports.updateUserById = async (req, res) => {
         } catch (err) {
             res.status(400).send(err);
         }
+};
+
+exports.verifyPassword = async (sentPassword, user) =>
+{
+  return await bcrypt.compare(sentPassword, user.password)
 };

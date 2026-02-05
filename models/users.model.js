@@ -24,7 +24,6 @@ const userSchema = new mongoose.Schema({
     if (this.lastName) {
         this.lastName = this.lastName.toUpperCase();
     }
-    next();
     })
 const userModel = mongoose.model('Users', userSchema);
 
